@@ -1,0 +1,25 @@
+workflow:
+  rules:
+    - if: $CI_MERGE_REQUEST_IID
+
+stages:
+  - build
+
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
+
+cache:
+  paths:
+    - .m2/repository/
+
+build-job:
+  stage: build
+  tags:
+    - saas-linux-small-amd64
+  image: eclipse-temurin:21-jdk
+  script:
+    - ./mvnw clean package
+  artifacts:
+    paths:
+      - ./target/*.jar
+    expire_in: 1 week
