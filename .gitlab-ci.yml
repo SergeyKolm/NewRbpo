@@ -1,0 +1,23 @@
+workflow:
+  rules:
+    - if: $CI_MERGE_REQUEST_IID
+      when: always
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: never
+    - when: never
+
+stages:
+  - build
+
+build-job:
+  stage: build
+  tags:
+    - saas-linux-small-amd64
+  image: eclipse-temurin:21-jdk
+  script:
+    - chmod +x mvnw
+    - ./mvnw clean compile test package
+  artifacts:
+    paths:
+      - ./target/*.jar
+    expire_in: 1 week
