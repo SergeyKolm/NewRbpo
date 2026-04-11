@@ -66,18 +66,15 @@ jobs:
       - name: Create empty ZAP rules file
         run: touch zap-rules.tsv
 
-      - name: Run Application in Background
-        run: |
-          java -jar target/course-management-0.0.1-SNAPSHOT.jar &
-          sleep 40
-
-      - name: ZAP Baseline Scan
+      - name: ZAP Baseline Scan with App in Docker
         run: |
           docker run --rm --user root -v $(pwd):/zap/wrk/:rw \
-            zaproxy/zap-stable zap-baseline.py \
-            -t http://host.docker.internal:8080 \
-            -c /zap/wrk/zap-rules.tsv \
-            -r /zap/wrk/baseline_report.html
+            --network host \
+            zaproxy/zap-stable sh -c "
+              java -jar /zap/wrk/target/course-management-0.0.1-SNAPSHOT.jar &
+              sleep 40
+              zap-baseline.py -t http://localhost:8080 -c /zap/wrk/zap-rules.tsv -r /zap/wrk/baseline_report.html
+            "
 
       - name: Upload ZAP Baseline Report
         uses: actions/upload-artifact@v4
@@ -102,20 +99,15 @@ jobs:
       - name: Create empty ZAP rules file
         run: touch zap-rules.tsv
 
-      - name: Run Application in Background
-        run: |
-          java -jar target/course-management-0.0.1-SNAPSHOT.jar &
-          sleep 40
-
-      - name: ZAP API Scan
+      - name: ZAP API Scan with App in Docker
         run: |
           docker run --rm --user root -v $(pwd):/zap/wrk/:rw \
-            zaproxy/zap-stable zap-api-scan.py \
-            -t http://host.docker.internal:8080 \
-            -f openapi \
-            -O http://host.docker.internal:8080/v3/api-docs \
-            -c /zap/wrk/zap-rules.tsv \
-            -r /zap/wrk/api_scan_report.html
+            --network host \
+            zaproxy/zap-stable sh -c "
+              java -jar /zap/wrk/target/course-management-0.0.1-SNAPSHOT.jar &
+              sleep 40
+              zap-api-scan.py -t http://localhost:8080 -f openapi -O http://localhost:8080/v3/api-docs -c /zap/wrk/zap-rules.tsv -r /zap/wrk/api_scan_report.html
+            "
         continue-on-error: true
 
       - name: Upload ZAP API Scan Report
