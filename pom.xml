@@ -68,6 +68,45 @@
 
     <build>
         <plugins>
+<plugin>
+    <groupId>org.owasp</groupId>
+    <artifactId>dependency-check-maven</artifactId>
+    <version>12.1.1</version>
+    <configuration>
+        <formats>
+            <format>HTML</format>
+        </formats>
+        <suppressionFiles>
+            <suppressionFile>dependency-check-suppression.xml</suppressionFile>
+        </suppressionFiles>
+        <failBuildOnCVSS>11</failBuildOnCVSS>
+        <autoUpdate>true</autoUpdate>
+        <nvdApiKey></nvdApiKey>
+        <nvdDatafeedUrl></nvdDatafeedUrl>
+        <nvdUser></nvdUser>
+        <nvdPassword></nvdPassword>
+        <nvd>
+            <enabled>false</enabled>
+        </nvd>
+        <ossIndex>
+            <enabled>true</enabled>
+        </ossIndex>
+        <centralAnalyzerEnabled>true</centralAnalyzerEnabled>
+        <retireJs>
+            <enabled>false</enabled>
+        </retireJs>
+        <nodeAudit>
+            <enabled>false</enabled>
+        </nodeAudit>
+    </configuration>
+    <executions>
+        <execution>
+            <goals>
+                <goal>check</goal>
+            </goals>
+        </execution>
+    </executions>
+</plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
