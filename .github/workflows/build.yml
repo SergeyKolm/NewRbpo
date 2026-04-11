@@ -53,6 +53,9 @@ jobs:
   dast_baseline:
     runs-on: ubuntu-latest
     needs: build
+    container:
+      image: zaproxy/zap-stable
+      options: --user root
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -72,25 +75,21 @@ jobs:
           sleep 40
 
       - name: ZAP Baseline Scan
-        uses: zaproxy/action-baseline@v0.9.0
-        with:
-          target: 'http://localhost:8080'
-          rules_file_name: 'zap-rules.tsv'
-          cmd_options: '-a'
+        run: zap-baseline.py -t http://localhost:8080 -c zap-rules.tsv -r baseline_report.html
 
       - name: Upload ZAP Baseline Report
         uses: actions/upload-artifact@v4
         if: always()
         with:
           name: zap-baseline-report
-          path: |
-            report.html
-            report.json
-            report.md
+          path: baseline_report.html
 
   dast_api_scan:
     runs-on: ubuntu-latest
     needs: build
+    container:
+      image: zaproxy/zap-stable
+      options: --user root
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -110,20 +109,11 @@ jobs:
           sleep 40
 
       - name: ZAP API Scan
-        uses: zaproxy/action-api-scan@v0.10.0
-        with:
-          target: 'http://localhost:8080'
-          format: 'openapi'
-          api_location: 'http://localhost:8080/v3/api-docs'
-          rules_file_name: 'zap-rules.tsv'
-          cmd_options: '-a'
+        run: zap-api-scan.py -t http://localhost:8080 -f openapi -c zap-rules.tsv -r api_scan_report.html -O "http://localhost:8080/v3/api-docs"
 
       - name: Upload ZAP API Scan Report
         uses: actions/upload-artifact@v4
         if: always()
         with:
           name: zap-api-report
-          path: |
-            report.html
-            report.json
-            report.md
+          path: api_scan_report.html
