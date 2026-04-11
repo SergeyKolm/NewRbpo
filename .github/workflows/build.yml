@@ -1,0 +1,129 @@
+name: Java CI with Maven Wrapper SAST and DAST
+
+on:
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: eclipse-temurin:21-jdk
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Make mvnw executable
+        run: chmod +x mvnw
+
+      - name: Build with Maven
+        run: ./mvnw clean compile package -DskipTests
+
+      - name: Upload JAR artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: application-jar
+          path: ./target/*.jar
+
+  semgrep-sast:
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Semgrep Scan
+        uses: returntocorp/semgrep-action@v1
+        with:
+          config: >-
+            p/java
+            p/owasp-top-ten
+            p/secrets
+          generateSarif: "true"
+          sarifOutput: gl-sast-report.sarif
+
+      - name: Upload SAST Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sast-report
+          path: gl-sast-report.sarif
+
+  dast_baseline:
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download JAR artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: application-jar
+          path: target/
+
+      - name: Create empty ZAP rules file
+        run: touch zap-rules.tsv
+
+      - name: Run Application in Background
+        run: |
+          java -jar target/course-management-0.0.1-SNAPSHOT.jar &
+          sleep 40
+
+      - name: ZAP Baseline Scan
+        uses: zaproxy/action-baseline@v0.9.0
+        with:
+          target: 'http://localhost:8080'
+          rules_file_name: 'zap-rules.tsv'
+          cmd_options: '-a'
+
+      - name: Upload ZAP Baseline Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zap-baseline-report
+          path: |
+            report.html
+            report.json
+            report.md
+
+  dast_api_scan:
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download JAR artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: application-jar
+          path: target/
+
+      - name: Create empty ZAP rules file
+        run: touch zap-rules.tsv
+
+      - name: Run Application in Background
+        run: |
+          java -jar target/course-management-0.0.1-SNAPSHOT.jar &
+          sleep 40
+
+      - name: ZAP API Scan
+        uses: zaproxy/action-api-scan@v0.10.0
+        with:
+          target: 'http://localhost:8080'
+          format: 'openapi'
+          api_location: 'http://localhost:8080/v3/api-docs'
+          rules_file_name: 'zap-rules.tsv'
+          cmd_options: '-a'
+
+      - name: Upload ZAP API Scan Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zap-api-report
+          path: |
+            report.html
+            report.json
+            report.md
